@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+db.sqlite3
+.pytest_cache/
+.coverage
+.ruff_cache/
+staticfiles/
+.env
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+e2e.sqlite3

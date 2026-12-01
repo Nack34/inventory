@@ -1,0 +1,100 @@
+<header class="bar">
+  <h2>Products</h2>
+  <button type="button" (click)="showForm.set(!showForm())">{{ showForm() ? 'Cancel' : 'New product' }}</button>
+</header>
+
+@if (showForm()) {
+  <form class="card grid" [formGroup]="form" (ngSubmit)="createProduct()">
+    <label>SKU <input formControlName="sku" /></label>
+    <label>Name <input formControlName="name" /></label>
+    <label>
+      Category
+      <select formControlName="category">
+        <option [value]="0" disabled>Choose…</option>
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label>Unit price <input formControlName="unit_price" type="number" min="0" step="0.01" /></label>
+    <label>Minimum stock <input formControlName="min_stock" type="number" min="0" /></label>
+    <button type="submit" [disabled]="form.invalid">Save</button>
+    @if (formError()) {
+      <p class="error" role="alert">{{ formError() }}</p>
+    }
+  </form>
+}
+
+<section class="filters">
+  <input
+    type="search"
+    placeholder="Search by SKU or name"
+    [value]="search()"
+    (input)="setSearch($any($event.target).value)"
+    aria-label="Search products"
+  />
+  <select (change)="setCategory($any($event.target).value)" aria-label="Filter by category">
+    <option value="">All categories</option>
+    @for (c of categories(); track c.id) {
+      <option [value]="c.id">{{ c.name }}</option>
+    }
+  </select>
+  <label class="check">
+    <input type="checkbox" [checked]="lowStock()" (change)="setLowStock($any($event.target).checked)" />
+    Low stock only
+  </label>
+</section>
+
+<table>
+  <thead>
+    <tr>
+      <th>SKU</th><th>Name</th><th>Category</th>
+      <th class="num">Price</th><th class="num">Stock</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (p of products(); track p.id) {
+      <tr [class.low]="p.is_low_stock">
+        <td>{{ p.sku }}</td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.category_name }}</td>
+        <td class="num">{{ +p.unit_price | currency: 'ARS' : 'symbol-narrow' }}</td>
+        <td class="num">
+          {{ p.stock }}
+          @if (p.is_low_stock) {
+            <span class="badge" title="At or below minimum ({{ p.min_stock }})">low</span>
+          }
+        </td>
+        <td class="actions">
+          <button type="button" class="small" (click)="startMove(p, 'IN')">+ In</button>
+          <button type="button" class="small secondary" (click)="startMove(p, 'OUT')" [disabled]="p.stock === 0">− Out</button>
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6" class="empty">No products match these filters.</td></tr>
+    }
+  </tbody>
+</table>
+
+<footer class="pager">
+  <button type="button" class="small secondary" [disabled]="page() === 1" (click)="page.set(page() - 1)">Previous</button>
+  <span>Page {{ page() }} of {{ pages() }} · {{ total() }} products</span>
+  <button type="button" class="small secondary" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">Next</button>
+</footer>
+
+@if (moving(); as m) {
+  <div class="backdrop" (click)="moving.set(null)"></div>
+  <form class="card dialog" role="dialog" aria-modal="true" [formGroup]="moveForm" (ngSubmit)="confirmMove()">
+    <h3>{{ m.kind === 'IN' ? 'Stock in' : 'Stock out' }}: {{ m.product.name }}</h3>
+    <p class="muted">Current stock: {{ m.product.stock }}</p>
+    <label>Quantity <input formControlName="quantity" type="number" min="1" /></label>
+    <label>Reason <input formControlName="reason" placeholder="Purchase, sale, return…" /></label>
+    @if (moveError()) {
+      <p class="error" role="alert">{{ moveError() }}</p>
+    }
+    <div class="row">
+      <button type="button" class="secondary" (click)="moving.set(null)">Cancel</button>
+      <button type="submit" [disabled]="moveForm.invalid">Confirm</button>
+    </div>
+  </form>
+}
